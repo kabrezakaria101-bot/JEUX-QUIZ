@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Inscription et connexion</title>
+  <meta name="claude:search" content="Ouverture animée avec un cœur de particules bleues, puis écrans d’inscription et de connexion violets avec nom, e-mail, mot de passe, confirmation et code promo facultatif. Validation en direct et affichage du mot de passe. Démonstration sans envoi de données.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M2 22c0-12 20-12 20 0z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="M2 5h20l-10 7z"/><path d="M2 8l10 7 10-7v11H2z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </svg>
+
+  <div id="introView">
+    <canvas id="heart" role="img" aria-label="Cœur formé de particules bleues"></canvas>
+    <a class="start" href="#inscription">Commencer</a>
+  </div>
+
+  <main>
+  <section class="form-card" id="signupView">
+    <header class="form-header">
+      <svg class="logo" aria-hidden="true"><use href="#i-user"/></svg><span aria-hidden="true">+</span>
+      <h1>Inscription</h1>
+      <p>Créez votre compte rapidement</p>
+    </header>
+
+    <form id="signupForm" novalidate>
+      <div class="input-group">
+        <label for="name">Nom complet</label>
+        <div class="input-wrapper">
+          <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+          <input type="text" id="name" autocomplete="name" placeholder="Votre nom complet" aria-describedby="nameError">
+          <span class="check" aria-hidden="true">✓</span>
+        </div>
+        <small class="error" id="nameError" aria-live="polite"></small>
+      </div>
+
+      <div class="input-group">
+        <label for="email">E-mail</label>
+        <div class="input-wrapper">
+          <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>
+          <input type="email" id="email" autocomplete="email" placeholder="exemple@email.com" aria-describedby="emailError">
+          <span class="check" aria-hidden="true">✓</span>
+        </div>
+        <small class="error" id="emailError" aria-live="polite"></small>
+      </div>
+
+      <div class="input-group">
+        <label for="password">Mot de passe</label>
+        <div class="input-wrapper">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          <input type="password" id="password" autocomplete="new-password" placeholder="8 caractères minimum" aria-describedby="passwordError">
+          <button type="button" class="toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
+        </div>
+        <small class="error" id="passwordError" aria-live="polite"></small>
+      </div>
+
+      <div class="input-group">
+        <label for="confirm">Confirmer le mot de passe</label>
+        <div class="input-wrapper">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          <input type="password" id="confirm" autocomplete="new-password" placeholder="Répétez le mot de passe" aria-describedby="confirmError">
+          <button type="button" class="toggle" aria-label="Afficher la confirmation" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
+        </div>
+        <small class="error" id="confirmError" aria-live="polite"></small>
+      </div>
+
+      <div class="input-group">
+        <label for="promo">Code promo (facultatif)</label>
+        <div class="input-wrapper">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h9l10 10-9 9L3 12zm4 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>
+          <input type="text" id="promo" name="promo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Saisissez votre code">
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">S’inscrire</button>
+      <p class="success" id="success" role="status"></p>
+    </form>
+    <p class="switch">Déjà un compte ? <a href="#connexion">Se connecter</a></p>
+  </section>
+
+  <section class="form-card" id="loginView" hidden>
+    <header class="form-header">
+      <svg class="logo" aria-hidden="true"><use href="#i-user"/></svg>
+      <h1>Connexion</h1>
+      <p>Accédez à votre compte</p>
+    </header>
+    <form id="loginForm" novalidate>
+      <div class="input-group">
+        <label for="loginEmail">E-mail</label>
+        <div class="input-wrapper">
+          <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>
+          <input type="email" id="loginEmail" autocomplete="username" placeholder="exemple@email.com" aria-describedby="loginEmailError">
+          <span class="check" aria-hidden="true">✓</span>
+        </div>
+        <small class="error" id="loginEmailError" aria-live="polite"></small>
+      </div>
+      <div class="input-group">
+        <label for="loginPassword">Mot de passe</label>
+        <div class="input-wrapper">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Votre mot de passe" aria-describedby="loginPasswordError">
+          <button type="button" class="toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
+        </div>
+        <small class="error" id="loginPasswordError" aria-live="polite"></small>
+      </div>
+      <button type="submit" class="btn-submit">Se connecter</button>
+      <p class="success" role="status"></p>
+    </form>
+    <p class="switch">Pas encore de compte ? <a href="#inscription">S’inscrire</a></p>
+  </section>
+  </main>
+  <script src="script.js"></script>
+  <script src="intro.js"></script>
+  <div id="app" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
