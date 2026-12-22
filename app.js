@@ -1,18 +1,23 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, writeBatch, increment, arrayUnion, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, query, where, writeBatch, increment, arrayUnion, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const ADMIN = "kabrezakaria101@gmail.com";
 const fb = initializeApp({ apiKey: "AIzaSyDseUaEB5u0P9vRLuDU6H7p6Nj1NC4olI0", authDomain: "geni-enigme.firebaseapp.com", projectId: "geni-enigme", storageBucket: "geni-enigme.firebasestorage.app", messagingSenderId: "367421165060", appId: "1:367421165060:web:3babb987c1cef97b6f6f51" });
 const auth = getAuth(fb), db = getFirestore(fb);
 const app = document.getElementById("app");
 const PAGES = ["accueil","depot","retrait","jouer","notifications","parametres","admin"];
-const START = [["Quiz","Quelle est la capitale du Burkina Faso ?","Ouagadougou"],["Quiz","Combien de joueurs par équipe au football ?","11"],["Quiz","Quelle planète est la plus proche du Soleil ?","Mercure"],["Maths","7 × 8 + 6 = ?","62"],["Maths","La moitié de 250 ?","125"],["Maths","15 % de 200 ?","30"],["Énigmes","Plus on lui en enlève, plus il grandit. Qui est-ce ?","trou"],["Énigmes","J’ai des aiguilles mais je ne couds pas. Qui suis-je ?","montre"],["Culture","Combien de continents habités ?","6"],["Culture","Quel est le plus grand océan ?","Pacifique"]];
+const START = [["Quiz","Quel est le plus long fleuve d’Afrique ?","Nil"],["Quiz","En quelle année a eu lieu la première Coupe du monde de football ? (en chiffres)","1930"],["Quiz","Quel est le symbole chimique de l’or ?","Au"],["Quiz","Quelle est la capitale du Canada ?","Ottawa"],["Quiz","Combien d’os compte le corps humain adulte ? (en chiffres)","206"],["Quiz","Quel pays a la plus grande population d’Afrique ?","Nigeria"],["Quiz","Quel est le plus petit pays du monde ?","Vatican"],["Quiz","Quelle est la capitale de l’Australie ?","Canberra"],["Quiz","Quel est l’élément chimique le plus abondant dans l’univers ?","Hydrogène"],["Quiz","Quelle est la monnaie du Japon ?","Yen"],
+["Maths","17 × 23 = ? (en chiffres)","391"],["Maths","Racine carrée de 1521 ? (en chiffres)","39"],["Maths","Combien font 2 puissance 10 ? (en chiffres)","1024"],["Maths","Quel est le prochain nombre : 2, 6, 12, 20, 30, … ? (en chiffres)","42"],["Maths","25 % de 480, plus 15 % de 200 ? (en chiffres)","150"],["Maths","Combien de diviseurs positifs possède 36 ? (en chiffres)","9"],["Maths","Quel est le plus petit nombre premier supérieur à 90 ? (en chiffres)","97"],["Maths","Une voiture roule à 90 km/h. Quelle distance parcourt-elle en 2 h 40 ? (en km, en chiffres)","240"],["Maths","Somme des entiers de 1 à 50 ? (en chiffres)","1275"],["Maths","Si 3x + 7 = 40, combien vaut x ? (en chiffres)","11"],
+["Énigmes","Je parle sans bouche et j’entends sans oreilles. Qui suis-je ?","écho"],["Énigmes","Plus je sèche, plus je deviens mouillé. Qui suis-je ?","serviette"],["Énigmes","Qu’est-ce qui monte et descend sans bouger ?","escalier"],["Énigmes","J’ai des villes mais pas de maisons, des fleuves mais pas d’eau. Qui suis-je ?","carte"],["Énigmes","Je suis plein de trous mais je retiens l’eau. Qui suis-je ?","éponge"],["Énigmes","Plus on en prend, plus on en laisse derrière soi. Quoi ?","pas"],["Énigmes","Combien de mois de l’année ont 28 jours ? (en chiffres)","12"],["Énigmes","Je vole sans ailes et je pleure sans yeux. Qui suis-je ?","nuage"],["Énigmes","Un père a 4 fois l’âge de son fils. Dans 20 ans, il aura 2 fois son âge. Quel âge a le fils aujourd’hui ? (en chiffres)","10"],["Énigmes","Si 5 machines fabriquent 5 objets en 5 minutes, combien de minutes faut-il à 100 machines pour fabriquer 100 objets ? (en chiffres)","5"],
+["Culture","Quel est le plus grand pays d’Afrique par la superficie ?","Algérie"],["Culture","Quelle est la capitale politique de la Côte d’Ivoire ?","Yamoussoukro"],["Culture","En quelle année la Haute-Volta est-elle devenue le Burkina Faso ? (en chiffres)","1984"],["Culture","Quel océan borde la côte du Ghana ?","Atlantique"],["Culture","Quel est le plus grand désert chaud du monde ?","Sahara"],["Culture","En quelle année l’homme a-t-il marché sur la Lune pour la première fois ? (en chiffres)","1969"],["Culture","Quel fleuve traverse Bamako ?","Niger"],["Culture","Combien de joueurs une équipe de basket a-t-elle sur le terrain ? (en chiffres)","5"],["Culture","Quelle ville du Mali est surnommée « la ville des 333 saints » ?","Tombouctou"],["Culture","Quel est le continent le plus peuplé du monde ?","Asie"]];
 
 // Les points sont stockés en dixièmes (10 = 1 point = 100 F)
 let S = {name:"", id:"", pts:0, notes:[], tx:[], seen:[], q:[], stats:{p:0,w:0,l:0}, sec:15, max:5, dark:matchMedia("(prefers-color-scheme: dark)").matches};
 let A = {users:[], tx:[]}, me = null, isAdmin = false, unsubs = [], cat = "", play = null, unread = false, msg = "", timer;
 const P = u => Math.round(u) / 10;
+const DAILY = 10, today = () => new Date().toISOString().slice(0, 10);
+const used = c => { const k = S.stats.cnt; return k && k.d === today() ? (k.c[c] || 0) : 0; };
 const gainU = s => s === 1 ? 2 : s * (2*s + 1);
 const e = v => String(v ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const norm = v => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/^(un|une|le|la) /,"");
@@ -40,7 +45,7 @@ const views = {
     if (play && !play.done) return `<h1>${e(play.q.c)}</h1>` + card(`<p class="big" id="time" role="timer"></p><h2>${e(play.q.q)}</h2><form data-f="ans" class="card"><input name="a" autocomplete="off" required aria-label="Votre réponse" placeholder="Votre réponse"><button>Valider</button></form>`);
     const max = Math.min(S.max, Math.floor(S.pts / 10));
     return `<a href="#accueil" class="mut">← Retour</a><h1>${e(cat||"Tous les jeux")}</h1>` + (msg ? card(`<p role="status">${msg}</p>`) : "")
-    + card(max < 1 ? `<p>Il faut au moins 1 point pour jouer.</p><a class="btn" href="#depot">Faire un dépôt</a>` : `<h2>Choisissez votre mise avant de voir la question</h2><p class="mut">${S.sec} secondes pour répondre. Juste : mise rendue + gain.</p>${Array.from({length:max},(_,i)=>`<button data-a="bet" data-v="${i+1}">${i+1} point${i?"s":""} : gain +${gainU(i+1)/10}</button>`).join("")}`);
+    + card(max < 1 ? `<p>Il faut au moins 1 point pour jouer.</p><a class="btn" href="#depot">Faire un dépôt</a>` : `<h2>Choisissez votre mise avant de voir la question</h2><p class="mut">${S.sec} secondes pour répondre. Juste : mise rendue + gain.${cat ? ` Aujourd’hui : ${used(cat)}/${DAILY} questions.` : ""}</p>${Array.from({length:max},(_,i)=>`<button data-a="bet" data-v="${i+1}">${i+1} point${i?"s":""} : gain +${gainU(i+1)/10}</button>`).join("")}`);
   },
   notifications() {
     const list = [...S.notes].reverse().filter(n => !unread || !n.lu);
@@ -85,11 +90,15 @@ function tick() {
 async function finish(win, why) {
   clearInterval(timer);
   play.done = true;
-  const g = gainU(play.s), text = win ? `Bonne réponse : +${g/10} point(s).` : `${why}. Mise de ${play.s} point(s) perdue.`;
+  const qid = play.q.id, g = gainU(play.s), text = win ? `Bonne réponse : +${g/10} point(s).` : `${why}. Mise de ${play.s} point(s) perdue.`;
   const note = arrayUnion({t: win ? "Points gagnés" : "Mise perdue", m: text, h: now(), lu: false});
   msg = text; render();
   try {
-    await updateDoc(uref(), win ? {pts: increment(play.s*10 + g), "stats.p": increment(1), "stats.w": increment(g), notes: note} : {"stats.p": increment(1), "stats.l": increment(play.s*10), notes: note});
+    await updateDoc(uref(), win ? {pts: increment(play.s*10 + g), "stats.p": increment(1), "stats.w": increment(g), notes: note} : {"stats.p": increment(1), "stats.l": increment(play.s*10), notes: note, done: arrayUnion(qid)});
+    if (!win) {
+      const r = await getDoc(doc(db, "answers", qid));
+      if (r.exists()) { msg += ` La bonne réponse était : <b>${e(r.data().a)}</b>.`; render(); }
+    }
   } catch (err) { msg = "Erreur d’enregistrement : " + (err.code || err.message); render(); }
 }
 
@@ -103,8 +112,8 @@ app.addEventListener("click", async ev => {
     if (a === "dark") S.dark = !S.dark;
     if (a === "out") { await signOut(auth); location.hash = "connexion"; return; }
     if (a === "read") await updateDoc(uref(), {notes: S.notes.map(n => ({...n, lu: true}))});
-    if (a === "del") await deleteDoc(doc(db, "questions", v));
-    if (a === "seed") for (const [c,q,r] of START) { const ref = doc(collection(db, "questions")); await setDoc(ref, {c, q, h: await sha(norm(r) + ref.id)}); }
+    if (a === "del") { await deleteDoc(doc(db, "questions", v)); await deleteDoc(doc(db, "answers", v)); }
+    if (a === "seed") for (const [c,q,r] of START) { const ref = doc(collection(db, "questions")); await setDoc(ref, {c, q, h: await sha(norm(r) + ref.id)}); await setDoc(doc(db, "answers", ref.id), {a: r}); }
     if (a === "ok" || a === "no") {
       const t = A.tx.find(t => t.id === v), ok = a === "ok", credit = (t.k === "Dépôt") === ok ? t.f / 10 : 0, w = writeBatch(db);
       w.update(doc(db, "tx", t.id), {s: ok ? "validé" : "refusé", img: deleteField()});
@@ -112,11 +121,13 @@ app.addEventListener("click", async ev => {
       await w.commit();
     }
     if (a === "bet") {
-      const pool = S.q.filter(q => (!cat || q.c === cat) && !S.seen.includes(q.id));
-      if (!pool.length) msg = "Plus de nouvelle question ici pour le moment.";
+      const open = q => (!cat || q.c === cat) && used(q.c) < DAILY;
+      const pool = S.q.filter(q => open(q) && !S.seen.includes(q.id));
+      if (!pool.length) msg = S.q.some(open) ? "Plus de nouvelle question ici pour le moment." : `Limite de ${DAILY} questions par jeu atteinte aujourd’hui. Revenez demain.`;
       else {
         const q = pool[Math.floor(Math.random() * pool.length)];
-        await updateDoc(uref(), {pts: increment(-v*10), seen: arrayUnion(q.id)});
+        const k = S.stats.cnt && S.stats.cnt.d === today() ? S.stats.cnt.c : {};
+        await updateDoc(uref(), {pts: increment(-v*10), seen: arrayUnion(q.id), "stats.cnt": {d: today(), c: {...k, [q.c]: (k[q.c] || 0) + 1}}});
         play = {q, s: +v, end: Date.now() + S.sec*1000};
         msg = ""; clearInterval(timer); timer = setInterval(tick, 250);
       }
@@ -155,7 +166,7 @@ app.addEventListener("submit", async ev => {
       msg = "Demande envoyée. L’administrateur doit la valider.";
     }
     if (f === "set") { await setDoc(doc(db, "settings", "game"), {sec: +d.sec || 15, max: Math.min(+d.max || 5, 10)}); }
-    if (f === "add") { const ref = doc(collection(db, "questions")); await setDoc(ref, {c: d.c.trim(), q: d.q.trim(), h: await sha(norm(d.a) + ref.id)}); }
+    if (f === "add") { const ref = doc(collection(db, "questions")); await setDoc(ref, {c: d.c.trim(), q: d.q.trim(), h: await sha(norm(d.a) + ref.id)}); await setDoc(doc(db, "answers", ref.id), {a: d.a.trim()}); }
   } catch (err) { msg = String(err.code).startsWith("auth/") ? fail(err) : "Erreur : " + (err.code || err.message); }
   render();
 });
