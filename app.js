@@ -27,6 +27,14 @@ const now = () => new Date().toLocaleString("fr", {day:"2-digit", month:"2-digit
 const card = h => `<section class="card">${h}</section>`;
 const line = (a,b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
 const pay = `<input type="hidden" name="op" value="Orange Money"><p><b>Orange Money</b></p><input name="num" type="tel" required pattern="[0-9 +]{8,16}" placeholder="Numéro utilisé pour le paiement" aria-label="Numéro">`;
+const perf = u => {
+  const s = u.stats || {}, n = s.p || 0;
+  if (!n) return "";
+  const rate = Math.round((s.c || 0) / n * 100), avg = Math.round((s.t || 0) / n) / 10;
+  const flag = n >= 10 && (rate >= 90 || avg < 3) ? " ⚠ à surveiller" : "";
+  return `<p class="mut">${n} questions, ${rate} % justes, temps moyen ${avg} s, gain net ${P((s.w || 0) - (s.l || 0))} pts${flag}</p>`;
+};
+const net = u => ((u.stats || {}).w || 0) - ((u.stats || {}).l || 0);
 const txLine = t => `<p class="mut">${t.k} ${t.f} F, ${t.s}, ${e(t.num)}</p>`;
 
 const views = {
@@ -58,7 +66,7 @@ const views = {
     const who = uid => e((A.users.find(u => u.uid === uid) || {}).name);
     const wait = A.tx.filter(t => t.s === "en attente");
     return `<h1>Admin</h1>` + card(`<h2>À valider</h2>${wait.map(t=>`<p><b>${who(t.uid)}</b> : ${t.k === "Retrait" ? `envoyer ${t.f} F au ${e(t.num)}` : `dépôt de ${t.f} F depuis ${e(t.num)}`} (${e(t.op)})</p>${t.img?`<img src="${t.img}" alt="Capture du dépôt" style="width:100%">`:""}<div class="row"><button data-a="ok" data-v="${t.id}">${t.k === "Retrait" ? "J’ai envoyé l’argent" : "Valider"}</button><button data-a="no" data-v="${t.id}">Refuser</button></div>`).join("") || "Rien à valider."}`)
-    + card(`<h2>Inscrits : ${A.users.length}</h2>${A.users.map(u=>`<div>${line(e(u.name), P(u.pts)+" points")}<p class="mut">${e(u.mail)}, ID ${e(u.id)}</p>${A.tx.filter(t=>t.uid===u.uid).map(txLine).join("")}</div>`).join("")}`)
+    + card(`<h2>Inscrits : ${A.users.length}</h2>${[...A.users].sort((a,b)=>net(b)-net(a)).map(u=>`<div>${line(e(u.name), P(u.pts)+" points")}<p class="mut">${e(u.mail)}, ID ${e(u.id)}</p>${perf(u)}${A.tx.filter(t=>t.uid===u.uid).map(txLine).join("")}</div>`).join("")}`)
     + card(`<form data-f="set" class="card"><label>Chrono (secondes)<input name="sec" type="number" min="5" max="120" value="${S.sec}"></label><label>Mise maximale (points, 10 au plus)<input name="max" type="number" min="1" max="10" value="${S.max}"></label><button>Enregistrer</button></form>`)
     + card(`<h2>Ajouter une question</h2><form data-f="add" class="card"><input name="c" required placeholder="Jeu (ex. Maths)" aria-label="Jeu"><input name="q" required placeholder="Question" aria-label="Question"><input name="a" required placeholder="Réponse" aria-label="Réponse"><button>Ajouter</button></form>`)
     + card(S.q.map(q=>`<div class="row"><span>${e(q.c)} : ${e(q.q)}</span><button data-a="del" data-v="${q.id}">Retirer</button></div>`).join(""));
@@ -89,11 +97,11 @@ function tick() {
 async function finish(win, why) {
   clearInterval(timer);
   play.done = true;
-  const qid = play.q.id, g = gainU(play.s), text = win ? `Bonne réponse : +${g/10} point(s).` : `${why}. Mise de ${play.s} point(s) perdue.`;
+  const dt = Math.round(Math.min(Date.now() - play.t0, S.sec*1000) / 100), qid = play.q.id, g = gainU(play.s), text = win ? `Bonne réponse : +${g/10} point(s).` : `${why}. Mise de ${play.s} point(s) perdue.`;
   const note = arrayUnion({t: win ? "Points gagnés" : "Mise perdue", m: text, h: now(), lu: false});
   msg = text + (!win && play.q.g ? ` La bonne réponse était : <b>${e(play.q.g.a[0])}</b>.` : ""); render();
   try {
-    await updateDoc(uref(), win ? {pts: increment(play.s*10 + g), "stats.p": increment(1), "stats.w": increment(g), notes: note} : {"stats.p": increment(1), "stats.l": increment(play.s*10), notes: note, ...(play.q.g ? {} : {done: arrayUnion(qid)})});
+    await updateDoc(uref(), win ? {pts: increment(play.s*10 + g), "stats.p": increment(1), "stats.t": increment(dt), "stats.w": increment(g), "stats.c": increment(1), notes: note} : {"stats.p": increment(1), "stats.t": increment(dt), "stats.l": increment(play.s*10), notes: note, ...(play.q.g ? {} : {done: arrayUnion(qid)})});
     if (!win && !play.q.g) {
       const r = await getDoc(doc(db, "answers", qid));
       if (r.exists()) { msg += ` La bonne réponse était : <b>${e(r.data().a)}</b>.`; render(); }
@@ -127,7 +135,7 @@ app.addEventListener("click", async ev => {
       else {
         const k = S.stats.cnt && S.stats.cnt.d === today() ? S.stats.cnt.c : {};
         await updateDoc(uref(), {pts: increment(-v*10), seen: arrayUnion(q.id), "stats.cnt": {d: today(), c: {...k, [q.c]: (k[q.c] || 0) + 1}}});
-        play = {q, s: +v, end: Date.now() + S.sec*1000};
+        play = {q, s: +v, t0: Date.now(), end: Date.now() + S.sec*1000};
         msg = ""; clearInterval(timer); timer = setInterval(tick, 250);
       }
     }
